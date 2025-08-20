@@ -1,0 +1,15 @@
+node_modules
+.vscode
+.DS_Store
+dist
+dist-ssr
+*.local
+count.txt
+.env
+.env.*
+.nitro
+.tanstack
+.output
+count.txt
+CLAUDE.md
+.claude
