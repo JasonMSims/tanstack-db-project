@@ -1,71 +1,63 @@
-import { relations } from 'drizzle-orm/relations'
-import {
-  users,
-  todos,
-  projects,
-  accounts,
-  sessions,
-  todoUsers,
-  projectUsers,
-} from './schema'
+import { relations } from "drizzle-orm/relations";
+import { users, tasks, projects, accounts, sessions, taskUsers, projectUsers } from "./schema";
 
-export const todosRelations = relations(todos, ({ one, many }) => ({
-  user: one(users, {
-    fields: [todos.userId],
-    references: [users.id],
-  }),
-  project: one(projects, {
-    fields: [todos.projectId],
-    references: [projects.id],
-  }),
-  todoUsers: many(todoUsers),
-}))
+export const tasksRelations = relations(tasks, ({one, many}) => ({
+	user: one(users, {
+		fields: [tasks.userId],
+		references: [users.id]
+	}),
+	project: one(projects, {
+		fields: [tasks.projectId],
+		references: [projects.id]
+	}),
+	taskUsers: many(taskUsers),
+}));
 
-export const usersRelations = relations(users, ({ many }) => ({
-  todos: many(todos),
-  accounts: many(accounts),
-  sessions: many(sessions),
-  todoUsers: many(todoUsers),
-  projectUsers: many(projectUsers),
-}))
+export const usersRelations = relations(users, ({many}) => ({
+	tasks: many(tasks),
+	accounts: many(accounts),
+	sessions: many(sessions),
+	taskUsers: many(taskUsers),
+	projectUsers: many(projectUsers),
+}));
 
-export const projectsRelations = relations(projects, ({ many }) => ({
-  todos: many(todos),
-  projectUsers: many(projectUsers),
-}))
+export const projectsRelations = relations(projects, ({many}) => ({
+	tasks: many(tasks),
+	projectUsers: many(projectUsers),
+}));
 
-export const accountsRelations = relations(accounts, ({ one }) => ({
-  user: one(users, {
-    fields: [accounts.userId],
-    references: [users.id],
-  }),
-}))
+export const accountsRelations = relations(accounts, ({one}) => ({
+	user: one(users, {
+		fields: [accounts.userId],
+		references: [users.id]
+	}),
+}));
 
-export const sessionsRelations = relations(sessions, ({ one }) => ({
-  user: one(users, {
-    fields: [sessions.userId],
-    references: [users.id],
-  }),
-}))
+export const sessionsRelations = relations(sessions, ({one}) => ({
+	user: one(users, {
+		fields: [sessions.userId],
+		references: [users.id]
+	}),
+}));
 
-export const todoUsersRelations = relations(todoUsers, ({ one }) => ({
-  todo: one(todos, {
-    fields: [todoUsers.todoId],
-    references: [todos.id],
-  }),
-  user: one(users, {
-    fields: [todoUsers.userId],
-    references: [users.id],
-  }),
-}))
+export const taskUsersRelations = relations(taskUsers, ({one}) => ({
+	task: one(tasks, {
+		fields: [taskUsers.todoId],
+		references: [tasks.id]
+	}),
+	user: one(users, {
+		fields: [taskUsers.userId],
+		references: [users.id]
+	}),
+}));
 
-export const projectUsersRelations = relations(projectUsers, ({ one }) => ({
-  project: one(projects, {
-    fields: [projectUsers.projectId],
-    references: [projects.id],
-  }),
-  user: one(users, {
-    fields: [projectUsers.userId],
-    references: [users.id],
-  }),
-}))
+export const projectUsersRelations = relations(projectUsers, ({one}) => ({
+	project: one(projects, {
+		fields: [projectUsers.projectId],
+		references: [projects.id]
+	}),
+	user: one(users, {
+		fields: [projectUsers.userId],
+		references: [users.id]
+	}),
+}));
