@@ -1,30 +1,32 @@
 import { eq, useLiveQuery } from '@tanstack/react-db'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 import clsx from 'clsx'
 import { Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
-import { AddMemberDialog } from '@/components/add-member-dialog'
 import { InlineEditor } from '@/components/inline-editor'
-import { PrioritySelector } from '@/components/priority-selector'
+import { AddMemberDialog } from '@/components/project/add-member-dialog'
+import { PrioritySelector } from '@/components/project/priority-selector'
+import { StatusSelector } from '@/components/project/status-selector'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import type { Project, ProjectUserRole, Todo } from '@/db/schema'
+import type { Project, ProjectUserRole, Task } from '@/db/schema'
 import { authClient } from '@/lib/auth-client'
 import type { Priority } from '@/lib/priorities'
+import type { Status } from '@/lib/statuses'
 import { useCollections } from '@/providers/collections-provider'
 
 export const Route = createFileRoute('/_authenticated/projects/$projectId')({
   component: ProjectPage,
   loader: async ({ params, context }) => {
-    await context.collections.projectCollection.preload()
-    await context.collections.todoCollection.preload()
+    await context.collections.projectsCollection.preload()
+    await context.collections.tasksCollection.preload()
     await context.collections.projectUsersCollection.preload()
     await context.collections.usersCollection.preload()
 
     const { name } =
-      context.collections.projectCollection.get(
+      context.collections.projectsCollection.get(
         parseInt(params.projectId, 10)
       ) || {}
 
@@ -36,33 +38,34 @@ export const Route = createFileRoute('/_authenticated/projects/$projectId')({
 })
 
 function ProjectPage() {
+  const router = useRouter()
   const {
-    projectCollection,
-    todoCollection,
+    projectsCollection,
+    tasksCollection,
     projectUsersCollection,
     usersCollection,
   } = useCollections()
   const { projectId } = Route.useParams()
   const { data: session } = authClient.useSession()
-  const [newTodoText, setNewTodoText] = useState('')
+  const [newTaskText, setNewTaskText] = useState('')
 
-  const { data: todos } = useLiveQuery(
+  const { data: tasks } = useLiveQuery(
     (q) =>
       q
-        .from({ todoCollection })
-        .where(({ todoCollection }) =>
-          eq(todoCollection.project_id, parseInt(projectId, 10))
+        .from({ tasksCollection })
+        .where(({ tasksCollection }) =>
+          eq(tasksCollection.project_id, parseInt(projectId, 10))
         )
-        .orderBy(({ todoCollection }) => todoCollection.created_at),
+        .orderBy(({ tasksCollection }) => tasksCollection.created_at),
     [projectId]
   )
 
   const { data: projects } = useLiveQuery(
     (q) =>
       q
-        .from({ projectCollection })
-        .where(({ projectCollection }) =>
-          eq(projectCollection.id, parseInt(projectId, 10))
+        .from({ projectsCollection })
+        .where(({ projectsCollection }) =>
+          eq(projectsCollection.id, parseInt(projectId, 10))
         ),
     [projectId]
   )
@@ -90,30 +93,30 @@ function ProjectPage() {
   const canEditMembers =
     currentUserRole === 'owner' || currentUserRole === 'admin'
 
-  const addTodo = () => {
-    if (newTodoText.trim() && session) {
-      todoCollection.insert({
+  const addTask = () => {
+    if (newTaskText.trim() && session) {
+      tasksCollection.insert({
         completed: false,
         created_at: new Date(),
         id: Math.floor(Math.random() * 100000),
-        project_id: parseInt(projectId),
-        text: newTodoText.trim(),
+        project_id: parseInt(projectId, 10),
+        text: newTaskText.trim(),
         updated_at: new Date(),
         user_id: session.user.id,
         user_ids: [],
       })
-      setNewTodoText('')
+      setNewTaskText('')
     }
   }
 
-  const toggleTodo = (todo: Todo) => {
-    todoCollection.update(todo.id, (draft) => {
+  const toggleTask = (task: Task) => {
+    tasksCollection.update(task.id, (draft) => {
       draft.completed = !draft.completed
     })
   }
 
-  const deleteTodo = (id: number) => {
-    todoCollection.delete(id)
+  const deleteTask = (id: number) => {
+    tasksCollection.delete(id)
   }
 
   const handleAddMember = async (userId: string, role: ProjectUserRole) => {
@@ -162,8 +165,13 @@ function ProjectPage() {
           editable={canEditProject}
           onCommit={(newName) => {
             if (!newName) return
-            projectCollection.update(project.id, (draft) => {
+            projectsCollection.update(project.id, (draft) => {
               draft.name = newName
+            })
+            router.invalidate({
+              filter: (match) =>
+                match.pathname === '/projects/$projectId' &&
+                match.params.projectId === projectId,
             })
           }}
           placeholder="Project title"
@@ -174,7 +182,7 @@ function ProjectPage() {
           className="mb-3 text-base text-gray-600"
           editable={canEditProject}
           onCommit={(newSummary) => {
-            projectCollection.update(project.id, (draft) => {
+            projectsCollection.update(project.id, (draft) => {
               draft.summary = newSummary
             })
           }}
@@ -191,38 +199,48 @@ function ProjectPage() {
               className="py-1 px-2 h-auto rounded-sm"
               disabled={!canEditProject}
               onValueChange={(newPriority) => {
-                projectCollection.update(project.id, (draft) => {
+                projectsCollection.update(project.id, (draft) => {
                   draft.priority = newPriority
                 })
               }}
               value={(project.priority ?? 0) as Priority}
+            />
+            <StatusSelector
+              className="py-1 px-2 h-auto rounded-sm"
+              disabled={!canEditProject}
+              onValueChange={(newStatus) => {
+                projectsCollection.update(project.id, (draft) => {
+                  draft.status = newStatus
+                })
+              }}
+              value={(project.status ?? 0) as Status}
             />
           </section>
         </div>
 
         <div className="flex gap-2 mb-4">
           <Input
-            onChange={(e) => setNewTodoText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addTodo()}
-            placeholder="Add a new todo..."
-            value={newTodoText}
+            onChange={(e) => setNewTaskText(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && addTask()}
+            placeholder="Add a new task..."
+            value={newTaskText}
           />
-          <Button onClick={addTodo}>Add</Button>
+          <Button onClick={addTask}>Add</Button>
         </div>
 
         <ul className="space-y-2">
-          {todos?.map((todo) => (
-            <li key={`${todo.project_id}-${todo.id}`}>
+          {tasks?.map((task) => (
+            <li key={`${task.project_id}-${task.id}`}>
               <Card className="py-4">
                 <CardContent className="flex items-center gap-2">
                   <Checkbox
-                    checked={todo.completed}
-                    onCheckedChange={() => toggleTodo(todo)}
+                    checked={task.completed}
+                    onCheckedChange={() => toggleTask(task)}
                   />
-                  {todo.text}
+                  {task.text}
                   <Button
                     className="ml-auto hover:bg-red-50 hover:text-red-500 transition-colors text-red-400"
-                    onClick={() => deleteTodo(todo.id)}
+                    onClick={() => deleteTask(task.id)}
                     size="icon"
                     variant="ghost"
                   >
@@ -234,9 +252,9 @@ function ProjectPage() {
           ))}
         </ul>
 
-        {(!todos || todos.length === 0) && (
+        {(!tasks || tasks.length === 0) && (
           <div className="text-center py-8">
-            <p className="text-gray-500">No todos yet. Add one above!</p>
+            <p className="text-gray-500">No tasks yet. Add one above!</p>
           </div>
         )}
 

@@ -26,7 +26,7 @@ export const BreadcrumbNav = () => {
     <Breadcrumb>
       <BreadcrumbList>
         {items.map((item, index) => (
-          <React.Fragment key={index}>
+          <React.Fragment key={`${item.label}-${index}`}>
             <BreadcrumbItem>
               {index === items.length - 1 ? (
                 <BreadcrumbPage>{item.label}</BreadcrumbPage>

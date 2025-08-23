@@ -1,14 +1,14 @@
 import { TRPCError } from '@trpc/server'
 import { and, arrayContains, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { createTodoSchema, todos, updateTodoSchema } from '@/db/schema'
+import { createTasksSchema, tasks, updateTasksSchema } from '@/db/schema'
 import { authedProcedure, router } from '@/lib/trpc'
 
-export const todosRouter = router({
+export const tasksRouter = router({
   create: authedProcedure
-    .input(createTodoSchema)
+    .input(createTasksSchema)
     .mutation(async ({ ctx, input }) => {
-      const [newItem] = await ctx.db.insert(todos).values(input).returning()
+      const [newItem] = await ctx.db.insert(tasks).values(input).returning()
       return newItem
     }),
 
@@ -16,11 +16,11 @@ export const todosRouter = router({
     .input(z.object({ id: z.number() }))
     .mutation(async ({ ctx, input }) => {
       const [deletedItem] = await ctx.db
-        .delete(todos)
+        .delete(tasks)
         .where(
           and(
-            eq(todos.id, input.id),
-            arrayContains(todos.user_ids, [ctx.session.user.id])
+            eq(tasks.id, input.id),
+            arrayContains(tasks.user_ids, [ctx.session.user.id])
           )
         )
         .returning()
@@ -28,35 +28,35 @@ export const todosRouter = router({
       if (!deletedItem) {
         throw new TRPCError({
           code: 'NOT_FOUND',
-          message: 'Todo not found or you do not have permission to delete it',
+          message: 'Task not found or you do not have permission to delete it',
         })
       }
 
       return deletedItem
     }),
   getAll: authedProcedure.query(async ({ ctx }) => {
-    const allTodos = await ctx.db
+    const allTasks = await ctx.db
       .select()
-      .from(todos)
-      .where(arrayContains(todos.user_ids, [ctx.session.user.id]))
-    return allTodos
+      .from(tasks)
+      .where(arrayContains(tasks.user_ids, [ctx.session.user.id]))
+    return allTasks
   }),
 
   update: authedProcedure
     .input(
       z.object({
-        data: updateTodoSchema,
+        data: updateTasksSchema,
         id: z.number(),
       })
     )
     .mutation(async ({ ctx, input }) => {
       const [updatedItem] = await ctx.db
-        .update(todos)
+        .update(tasks)
         .set(input.data)
         .where(
           and(
-            eq(todos.id, input.id),
-            arrayContains(todos.user_ids, [ctx.session.user.id])
+            eq(tasks.id, input.id),
+            arrayContains(tasks.user_ids, [ctx.session.user.id])
           )
         )
         .returning()
@@ -64,7 +64,7 @@ export const todosRouter = router({
       if (!updatedItem) {
         throw new TRPCError({
           code: 'NOT_FOUND',
-          message: 'Todo not found or you do not have permission to update it',
+          message: 'Task not found or you do not have permission to update it',
         })
       }
 

@@ -3,9 +3,9 @@ import { createCollection } from '@tanstack/react-db'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ProjectUserRole } from '@/db/schema'
 import {
-  selectProjectSchema,
-  selectProjectUserSchema,
-  selectTodoSchema,
+  selectProjectsSchema,
+  selectProjectUsersSchema,
+  selectTasksSchema,
   selectUsersSchema,
 } from '@/db/schema'
 import { trpc } from '@/lib/trpc-client'
@@ -31,7 +31,7 @@ export const createCollections = (queryClient: QueryClient) => {
     })
   )
 
-  const projectCollection = createCollection(
+  const projectsCollection = createCollection(
     queryCollectionOptions({
       getKey: (item) => item.id,
       id: 'projects',
@@ -54,6 +54,7 @@ export const createCollections = (queryClient: QueryClient) => {
           data: {
             name: updatedProject.name,
             priority: updatedProject.priority,
+            status: updatedProject.status,
             summary: updatedProject.summary,
           },
           id: updatedProject.id,
@@ -71,53 +72,53 @@ export const createCollections = (queryClient: QueryClient) => {
       queryKey: ['projects'],
       // Poll for updates every 5 seconds
       refetchInterval: 5000,
-      schema: selectProjectSchema,
+      schema: selectProjectsSchema,
     })
   )
 
-  const todoCollection = createCollection(
+  const tasksCollection = createCollection(
     queryCollectionOptions({
       getKey: (item) => item.id,
-      id: 'todos',
+      id: 'tasks',
       onDelete: async ({ transaction }) => {
-        const { original: deletedTodo } = transaction.mutations[0]
-        await trpc.todos.delete.mutate({
-          id: deletedTodo.id,
+        const { original: deletedTask } = transaction.mutations[0]
+        await trpc.tasks.delete.mutate({
+          id: deletedTask.id,
         })
       },
       onInsert: async ({ transaction }) => {
-        const { modified: newTodo } = transaction.mutations[0]
-        await trpc.todos.create.mutate({
-          completed: newTodo.completed,
-          project_id: newTodo.project_id,
-          text: newTodo.text,
-          user_id: newTodo.user_id,
-          user_ids: newTodo.user_ids,
+        const { modified: newTask } = transaction.mutations[0]
+        await trpc.tasks.create.mutate({
+          completed: newTask.completed,
+          project_id: newTask.project_id,
+          text: newTask.text,
+          user_id: newTask.user_id,
+          user_ids: newTask.user_ids,
         })
       },
       onUpdate: async ({ transaction }) => {
-        const { modified: updatedTodo } = transaction.mutations[0]
-        await trpc.todos.update.mutate({
+        const { modified: updatedTask } = transaction.mutations[0]
+        await trpc.tasks.update.mutate({
           data: {
-            completed: updatedTodo.completed,
-            text: updatedTodo.text,
+            completed: updatedTask.completed,
+            text: updatedTask.text,
           },
-          id: updatedTodo.id,
+          id: updatedTask.id,
         })
       },
       queryClient,
       queryFn: async () => {
-        const todos = await trpc.todos.getAll.query()
-        return todos.map((todo) => ({
-          ...todo,
-          created_at: new Date(todo.created_at),
-          updated_at: new Date(todo.updated_at),
+        const tasks = await trpc.tasks.getAll.query()
+        return tasks.map((task) => ({
+          ...task,
+          created_at: new Date(task.created_at),
+          updated_at: new Date(task.updated_at),
         }))
       },
-      queryKey: ['todos'],
+      queryKey: ['tasks'],
       // Poll for updates every 5 seconds
       refetchInterval: 5000,
-      schema: selectTodoSchema,
+      schema: selectTasksSchema,
     })
   )
 
@@ -160,14 +161,14 @@ export const createCollections = (queryClient: QueryClient) => {
       queryKey: ['projectUsers'],
       // Poll for updates every 5 seconds
       refetchInterval: 5000,
-      schema: selectProjectUserSchema,
+      schema: selectProjectUsersSchema,
     })
   )
 
   return {
-    projectCollection,
+    projectsCollection,
     projectUsersCollection,
-    todoCollection,
+    tasksCollection,
     usersCollection,
   }
 }

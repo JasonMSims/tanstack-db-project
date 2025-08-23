@@ -1,3 +1,4 @@
+import { useDebouncedCallback } from '@tanstack/react-pacer'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -7,6 +8,18 @@ import { EditorContent, EditorContext, useEditor } from '@tiptap/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import '@/styles/tiptap.css'
 
+type InlineEditorProps = {
+  className?: string
+  editable?: boolean
+  value: string
+  placeholder?: string
+  onCommit?: (v: string) => void
+  onCancel?: () => void
+  trimOnCommit?: boolean
+  commitOnBlur?: boolean
+  debounceMs?: number
+}
+
 export function InlineEditor({
   className,
   value,
@@ -14,16 +27,15 @@ export function InlineEditor({
   placeholder = 'Enter text...',
   onCommit,
   onCancel,
-}: {
-  className?: string
-  editable?: boolean
-  value: string
-  placeholder?: string
-  onCommit?: (v: string) => void
-  onCancel?: () => void
-}) {
+  trimOnCommit = true,
+  commitOnBlur = true,
+  debounceMs = 500,
+}: InlineEditorProps) {
   const initialValueRef = useRef(value)
   const [isDirty, setIsDirty] = useState(false)
+  const suppressBlurCommit = useRef(false)
+
+  const normalizeText = (s: string) => (trimOnCommit ? s.trim() : s)
 
   const editor = useEditor({
     content: value,
@@ -33,11 +45,13 @@ export function InlineEditor({
         if (event.key === 'Enter' && !event.isComposing) {
           event.preventDefault()
           commit()
+          suppressBlurCommit.current = true
           editor?.commands.blur()
           return true
         }
         if (event.key === 'Escape' && !event.isComposing) {
           event.preventDefault()
+          suppressBlurCommit.current = true
           cancel()
           return true
         }
@@ -51,10 +65,17 @@ export function InlineEditor({
       Placeholder.configure({ placeholder }),
       UndoRedo,
     ],
-    onBlur: () => {
-      // optional: commit on blur
-      commit()
-    },
+    onBlur: commitOnBlur
+      ? () => {
+          if (suppressBlurCommit.current) {
+            suppressBlurCommit.current = false
+            return
+          }
+          commit()
+        }
+      : undefined,
+    onUpdate: () =>
+      setIsDirty(normalizeText(getText()) !== initialValueRef.current),
   })
 
   const getText = () => editor?.getText() ?? ''
@@ -66,43 +87,38 @@ export function InlineEditor({
     editor?.commands.setTextSelection(text.length)
   }
 
-  // Mark dirty when content changes compared to the initial value
-  // biome-ignore lint/correctness/useExhaustiveDependencies: we don't want to re-render when the value changes
-  useEffect(() => {
-    if (!editor) return
-    const handleUpdate = () => {
-      setIsDirty(getText() !== initialValueRef.current)
-    }
-    editor.on('update', handleUpdate)
-    return () => {
-      editor.off('update', handleUpdate)
-    }
-  }, [editor])
-
   // If parent prop 'value' changes externally, sync it
-  // biome-ignore lint/correctness/useExhaustiveDependencies: we don't want to re-render when the value changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: getText and setText are not dependencies of the effect
   useEffect(() => {
     if (!editor) return
     if (value !== getText()) {
-      setText(value)
+      setText(normalizeText(value))
       initialValueRef.current = value
       setIsDirty(false)
     }
   }, [value, editor])
 
-  const commit = () => {
-    if (!editor) return
-    const text = getText().trim()
-    onCommit?.(text)
-    initialValueRef.current = text
-    setIsDirty(false)
-  }
+  const commit = useDebouncedCallback(
+    () => {
+      if (!editor) return
+      const text = normalizeText(getText())
+      if (text === initialValueRef.current) return
+      console.log('commit')
+      onCommit?.(text)
+      initialValueRef.current = text
+      setIsDirty(false)
+    },
+    { leading: true, trailing: false, wait: debounceMs }
+  )
 
   const cancel = () => {
     if (!editor) return
-    setText(initialValueRef.current)
-    onCancel?.()
-    setIsDirty(false)
+    if (isDirty) {
+      setText(initialValueRef.current)
+      onCancel?.()
+      setIsDirty(false)
+    }
+    suppressBlurCommit.current = true
     editor.commands.blur()
   }
 

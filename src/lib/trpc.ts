@@ -1,6 +1,6 @@
 import { initTRPC, TRPCError } from '@trpc/server'
-import { db } from '@/db/connection'
-import { auth } from '@/lib/auth'
+import type { db } from '@/db/connection'
+import type { auth } from '@/lib/auth'
 
 export type Context = {
   session: Awaited<ReturnType<typeof auth.api.getSession>>

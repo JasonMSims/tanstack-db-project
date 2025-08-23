@@ -17,8 +17,8 @@ export const Route = createFileRoute(`/_authenticated/projects/`)({
   },
   component: ProjectsLayoutComponent,
   loader: async ({ context }) => {
-    await context.collections.projectCollection.preload()
-    await context.collections.todoCollection.preload()
+    await context.collections.projectsCollection.preload()
+    await context.collections.tasksCollection.preload()
 
     return null
   },
@@ -26,8 +26,8 @@ export const Route = createFileRoute(`/_authenticated/projects/`)({
 })
 
 function ProjectsLayoutComponent() {
-  const { projectCollection } = useCollections()
-  const { data: projects } = useLiveQuery((q) => q.from({ projectCollection }))
+  const { projectsCollection } = useCollections()
+  const { data: projects } = useLiveQuery((q) => q.from({ projectsCollection }))
 
   return (
     <div className="flex flex-col gap-4 p-6">

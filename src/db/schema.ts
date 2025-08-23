@@ -32,13 +32,14 @@ export const projects = pgTable(`projects`, {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   name: varchar({ length: 255 }).notNull(),
   priority: integer('priority').notNull().default(0),
+  status: integer('status').notNull().default(0),
   summary: text(),
   updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
 
 export const projectsRelations = relations(projects, ({ many }) => ({
   projectUsers: many(projectUsers),
-  todos: many(todos),
+  tasks: many(tasks),
 }))
 
 export const projectUsers = pgTable(
@@ -71,7 +72,7 @@ export const projectUsersRelations = relations(projectUsers, ({ one }) => ({
   }),
 }))
 
-export const todos = pgTable(`todos`, {
+export const tasks = pgTable(`tasks`, {
   completed: boolean().notNull().default(false),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -86,73 +87,73 @@ export const todos = pgTable(`todos`, {
   user_ids: text('user_ids').array().notNull().default([]),
 })
 
-export const todoUsers = pgTable(
-  `todo_users`,
+export const taskUsers = pgTable(
+  `task_users`,
   {
     created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     role: varchar({ length: 50 }).notNull().default('member'),
-    todo_id: integer('todo_id')
+    task_id: integer('task_id')
       .notNull()
-      .references(() => todos.id, { onDelete: 'cascade' }),
+      .references(() => tasks.id, { onDelete: 'cascade' }),
     updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     user_id: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
   },
-  (table) => [uniqueIndex('unique_todo_user').on(table.todo_id, table.user_id)]
+  (table) => [uniqueIndex('unique_task_user').on(table.task_id, table.user_id)]
 )
 
-export const selectProjectSchema = createSelectSchema(projects)
-export const createProjectSchema = createInsertSchema(projects).omit({
+export const selectProjectsSchema = createSelectSchema(projects)
+export const createProjectsSchema = createInsertSchema(projects).omit({
   created_at: true,
   updated_at: true,
 })
-export const updateProjectSchema = createUpdateSchema(projects).omit({
-  created_at: true,
-  updated_at: true,
-})
-
-export const selectProjectUserSchema = createSelectSchema(projectUsers)
-export const createProjectUserSchema = createInsertSchema(projectUsers).omit({
-  created_at: true,
-  updated_at: true,
-})
-export const updateProjectUserSchema = createUpdateSchema(projectUsers).omit({
+export const updateProjectsSchema = createUpdateSchema(projects).omit({
   created_at: true,
   updated_at: true,
 })
 
-export const selectTodoSchema = createSelectSchema(todos)
-export const createTodoSchema = createInsertSchema(todos).omit({
+export const selectProjectUsersSchema = createSelectSchema(projectUsers)
+export const createProjectUsersSchema = createInsertSchema(projectUsers).omit({
   created_at: true,
   updated_at: true,
 })
-export const updateTodoSchema = createUpdateSchema(todos).omit({
+export const updateProjectUsersSchema = createUpdateSchema(projectUsers).omit({
   created_at: true,
   updated_at: true,
 })
 
-export const selectTodoUserSchema = createSelectSchema(todoUsers)
-export const createTodoUserSchema = createInsertSchema(todoUsers).omit({
+export const selectTasksSchema = createSelectSchema(tasks)
+export const createTasksSchema = createInsertSchema(tasks).omit({
   created_at: true,
   updated_at: true,
 })
-export const updateTodoUserSchema = createUpdateSchema(todoUsers).omit({
+export const updateTasksSchema = createUpdateSchema(tasks).omit({
+  created_at: true,
+  updated_at: true,
+})
+
+export const selectTaskUsersSchema = createSelectSchema(taskUsers)
+export const createTaskUsersSchema = createInsertSchema(taskUsers).omit({
+  created_at: true,
+  updated_at: true,
+})
+export const updateTaskUsersSchema = createUpdateSchema(taskUsers).omit({
   created_at: true,
   updated_at: true,
 })
 
 export const selectUsersSchema = createSelectSchema(users)
 
-export type Project = z.infer<typeof selectProjectSchema>
-export type UpdateProject = z.infer<typeof updateProjectSchema>
-export type ProjectUser = z.infer<typeof selectProjectUserSchema>
-export type CreateProjectUser = z.infer<typeof createProjectUserSchema>
-export type UpdateProjectUser = z.infer<typeof updateProjectUserSchema>
-export type Todo = z.infer<typeof selectTodoSchema>
-export type UpdateTodo = z.infer<typeof updateTodoSchema>
-export type TodoUser = z.infer<typeof selectTodoUserSchema>
-export type CreateTodoUser = z.infer<typeof createTodoUserSchema>
-export type UpdateTodoUser = z.infer<typeof updateTodoUserSchema>
+export type Project = z.infer<typeof selectProjectsSchema>
+export type UpdateProject = z.infer<typeof updateProjectsSchema>
+export type ProjectUser = z.infer<typeof selectProjectUsersSchema>
+export type CreateProjectUser = z.infer<typeof createProjectUsersSchema>
+export type UpdateProjectUser = z.infer<typeof updateProjectUsersSchema>
+export type Task = z.infer<typeof selectTasksSchema>
+export type UpdateTask = z.infer<typeof updateTasksSchema>
+export type TaskUser = z.infer<typeof selectTaskUsersSchema>
+export type CreateTaskUser = z.infer<typeof createTaskUsersSchema>
+export type UpdateTaskUser = z.infer<typeof updateTaskUsersSchema>
 export type User = z.infer<typeof selectUsersSchema>

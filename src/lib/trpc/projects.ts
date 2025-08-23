@@ -2,16 +2,16 @@ import { TRPCError } from '@trpc/server'
 import { and, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import {
-  createProjectSchema,
+  createProjectsSchema,
   projects,
   projectUsers,
-  updateProjectSchema,
+  updateProjectsSchema,
 } from '@/db/schema'
 import { authedProcedure, router } from '@/lib/trpc'
 
 export const projectsRouter = router({
   create: authedProcedure
-    .input(createProjectSchema)
+    .input(createProjectsSchema)
     .mutation(async ({ ctx, input }) => {
       const [newProject] = await ctx.db
         .insert(projects)
@@ -70,6 +70,7 @@ export const projectsRouter = router({
         id: projects.id,
         name: projects.name,
         priority: projects.priority,
+        status: projects.status,
         summary: projects.summary,
         updated_at: projects.updated_at,
       })
@@ -93,7 +94,7 @@ export const projectsRouter = router({
   update: authedProcedure
     .input(
       z.object({
-        data: updateProjectSchema,
+        data: updateProjectsSchema,
         id: z.number(),
       })
     )

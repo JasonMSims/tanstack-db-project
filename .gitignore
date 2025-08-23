@@ -13,3 +13,10 @@ count.txt
 count.txt
 CLAUDE.md
 .claude
+TODO.md
+
+# Ignore Drizzle snapshots
+src/db/out/meta
+
+# Keep SQL migrations
+!src/db/out/*.sql

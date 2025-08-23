@@ -1,7 +1,6 @@
-import { useLiveQuery } from '@tanstack/react-db'
-import { Command, Frame } from 'lucide-react'
-import * as React from 'react'
-import { NavMain } from '@/components/nav-main'
+import { Command } from 'lucide-react'
+import type * as React from 'react'
+// import { NavMain } from '@/components/nav-main'
 import { NavProjects } from '@/components/nav-projects'
 import { NavSecondary } from '@/components/nav-secondary'
 import { NavUser } from '@/components/nav-user'
@@ -15,32 +14,9 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { authClient } from '@/lib/auth-client'
-import { useCollections } from '@/providers/collections-provider'
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: session } = authClient.useSession()
-  const { projectCollection } = useCollections()
-  const { data: projects } = useLiveQuery((q) => q.from({ projectCollection }))
-
-  const handleCreateProject = () => {
-    const projectName = prompt('Enter project name:')
-    if (projectName?.trim() && session) {
-      projectCollection.insert({
-        created_at: new Date(),
-        summary: '',
-        id: Math.floor(Math.random() * 100000),
-        name: projectName.trim(),
-        updated_at: new Date(),
-      })
-    }
-  }
-
-  const projectItems =
-    projects?.map((project) => ({
-      icon: Frame,
-      name: project.name,
-      url: `/projects/${project.id}`,
-    })) || []
 
   return (
     <Sidebar variant="inset" {...props}>
@@ -62,11 +38,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={[]} />
-        <NavProjects
-          onCreateProject={handleCreateProject}
-          projects={projectItems}
-        />
+        {/* <NavMain items={[]} /> */}
+        <NavProjects projectLimit={3} />
         <NavSecondary className="mt-auto" items={[]} />
       </SidebarContent>
       <SidebarFooter>

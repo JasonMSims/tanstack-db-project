@@ -5,13 +5,13 @@ import { auth } from '@/lib/auth'
 import { router } from '@/lib/trpc'
 import { projectsRouter } from '@/lib/trpc/projects'
 import { projectUsersRouter } from '@/lib/trpc/projectUsers'
-import { todosRouter } from '@/lib/trpc/todos'
+import { tasksRouter } from '@/lib/trpc/tasks'
 import { usersRouter } from '@/lib/trpc/users'
 
 export const appRouter = router({
   projects: projectsRouter,
   projectUsers: projectUsersRouter,
-  todos: todosRouter,
+  tasks: tasksRouter,
   users: usersRouter,
 })
 

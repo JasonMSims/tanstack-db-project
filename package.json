@@ -33,6 +33,7 @@
     "@tanstack/query-db-collection": "^0.0.15",
     "@tanstack/react-db": "^0.0.33",
     "@tanstack/react-devtools": "^0.4.0",
+    "@tanstack/react-pacer": "^0.15.0",
     "@tanstack/react-query": "^5.85.3",
     "@tanstack/react-query-devtools": "^5.85.3",
     "@tanstack/react-router": "^1.130.2",

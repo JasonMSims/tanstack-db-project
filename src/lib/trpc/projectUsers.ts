@@ -2,7 +2,7 @@ import { TRPCError } from '@trpc/server'
 import { and, eq, inArray, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import {
-  createProjectUserSchema,
+  createProjectUsersSchema,
   projectUserRoleEnum,
   projectUsers,
 } from '@/db/schema'
@@ -10,7 +10,7 @@ import { authedProcedure, router } from '@/lib/trpc'
 
 export const projectUsersRouter = router({
   addUser: authedProcedure
-    .input(createProjectUserSchema)
+    .input(createProjectUsersSchema)
     .mutation(async ({ ctx, input }) => {
       const userProject = await ctx.db
         .select()
